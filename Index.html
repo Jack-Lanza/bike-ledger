@@ -1,0 +1,619 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Bike Business Ledger</title>
+
+<style>
+:root {
+  --bg:#f3f5f9;
+  --card:#ffffff;
+  --dark:#101827;
+  --muted:#8993a4;
+  --green:#119b69;
+  --red:#e34c5b;
+  --blue:#4263eb;
+  --border:#e8ebf1;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:var(--bg);
+  color:var(--dark);
+}
+header {
+  background:#101827;
+  color:white;
+  padding:20px 18px 24px;
+}
+.header-inner, main {
+  max-width:900px;
+  margin:auto;
+}
+header h2 {margin:0;font-size:21px}
+header p {margin:6px 0 0;color:#aeb9c9;font-size:13px}
+main {padding:16px 14px 95px}
+.section-title {
+  font-size:16px;
+  font-weight:700;
+  margin:22px 0 12px;
+}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:11px;
+}
+.card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:16px;
+  min-width:0;
+}
+.card small {color:var(--muted);font-size:12px}
+.amount {font-size:23px;font-weight:750;margin-top:8px}
+.green {color:var(--green)}
+.red {color:var(--red)}
+.blue {color:var(--blue)}
+.summary {
+  background:#17243a;
+  color:white;
+  border-radius:17px;
+  padding:20px;
+  margin-top:15px;
+}
+.summary small {color:#b8c4d7}
+.summary .amount {font-size:30px}
+.tabs {
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  margin:20px 0 14px;
+}
+.tab {
+  border:0;
+  border-radius:9px;
+  padding:10px 15px;
+  background:white;
+  color:#667085;
+  white-space:nowrap;
+  font-weight:600;
+}
+.tab.active {background:#17243a;color:white}
+.panel {display:none}
+.panel.active {display:block}
+form {display:grid;gap:12px}
+label {font-size:12px;color:#657084;font-weight:600}
+input,select {
+  width:100%;
+  margin-top:6px;
+  padding:13px;
+  border:1px solid #dfe3eb;
+  border-radius:10px;
+  font-size:15px;
+  background:white;
+  color:var(--dark);
+}
+button {cursor:pointer;font-size:14px}
+.primary {
+  border:0;
+  background:var(--blue);
+  color:white;
+  padding:14px;
+  border-radius:10px;
+  font-weight:700;
+}
+.secondary {
+  background:white;
+  border:1px solid var(--border);
+  padding:10px 13px;
+  border-radius:9px;
+}
+.row {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.record {
+  background:white;
+  border:1px solid var(--border);
+  padding:14px;
+  border-radius:12px;
+  margin-bottom:9px;
+}
+.record-top {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+}
+.record-title {font-weight:700;font-size:14px}
+.record-meta {color:var(--muted);font-size:12px;margin-top:6px}
+.record-actions {display:flex;gap:8px;margin-top:10px}
+.record-actions button {
+  border:1px solid var(--border);
+  background:white;
+  padding:6px 10px;
+  border-radius:7px;
+}
+.filter {margin-bottom:12px}
+.empty {text-align:center;color:var(--muted);padding:28px}
+.bottom-nav {
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:white;
+  border-top:1px solid var(--border);
+  display:flex;
+  justify-content:center;
+  padding:9px 5px calc(9px + env(safe-area-inset-bottom));
+  z-index:5;
+}
+.bottom-inner {
+  width:100%;
+  max-width:650px;
+  display:flex;
+  justify-content:space-around;
+}
+.nav-btn {
+  border:0;
+  background:transparent;
+  color:#7c8798;
+  font-size:11px;
+  padding:7px 10px;
+}
+.nav-btn span {display:block;font-size:20px;margin-bottom:4px}
+.nav-btn.active {color:var(--blue);font-weight:700}
+.hidden {display:none!important}
+.note {font-size:12px;color:var(--muted);line-height:1.5}
+@media(min-width:650px) {
+  .grid {grid-template-columns:repeat(4,1fr)}
+  main {padding-top:24px}
+  header {padding:25px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-inner">
+    <h2>🏍️ Bike Ledger</h2>
+    <p>Rapido • Porter • Bike Expenses</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="panel active">
+    <div class="row">
+      <label>Report period
+        <input type="month" id="dashboardMonth">
+      </label>
+      <label>Today
+        <input type="text" id="todayDisplay" readonly>
+      </label>
+    </div>
+
+    <div class="summary">
+      <small>NET PROFIT</small>
+      <div class="amount" id="netProfit">₹0</div>
+      <small>Income minus recorded expenses</small>
+    </div>
+
+    <div class="section-title">Income & expenses</div>
+    <div class="grid">
+      <div class="card">
+        <small>Rapido income</small>
+        <div class="amount green" id="rapidoTotal">₹0</div>
+      </div>
+      <div class="card">
+        <small>Porter income</small>
+        <div class="amount green" id="porterTotal">₹0</div>
+      </div>
+      <div class="card">
+        <small>Cash income</small>
+        <div class="amount green" id="cashTotal">₹0</div>
+      </div>
+      <div class="card">
+        <small>Total expenses</small>
+        <div class="amount red" id="expenseTotal">₹0</div>
+      </div>
+    </div>
+
+    <div class="section-title">Bike running</div>
+    <div class="grid">
+      <div class="card">
+        <small>Total kilometres</small>
+        <div class="amount blue" id="kmTotal">0 km</div>
+      </div>
+      <div class="card">
+        <small>Petrol expense</small>
+        <div class="amount red" id="fuelTotal">₹0</div>
+      </div>
+    </div>
+
+    <div class="section-title">Quick actions</div>
+    <div class="grid">
+      <button class="primary" onclick="showPanel('income')">＋ Add income</button>
+      <button class="primary" onclick="showPanel('expense')">＋ Add expense</button>
+    </div>
+  </section>
+
+  <!-- INCOME -->
+  <section id="income" class="panel">
+    <div class="section-title">Add income</div>
+    <div class="card">
+      <form id="incomeForm">
+        <label>Date
+          <input type="date" id="incomeDate" required>
+        </label>
+        <label>Platform
+          <select id="platform">
+            <option value="Rapido">Rapido</option>
+            <option value="Porter">Porter</option>
+            <option value="Cash">Cash</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label>Payment received in
+          <select id="incomeAccount">
+            <option value="SBI GPay">SBI GPay</option>
+            <option value="Axis Bank">Axis Bank</option>
+            <option value="Cash">Cash</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label>Amount (₹)
+          <input type="number" id="incomeAmount" min="0.01" step="0.01" placeholder="Enter amount" required>
+        </label>
+        <label>Note
+          <input type="text" id="incomeNote" placeholder="Optional details">
+        </label>
+        <button class="primary">Save income</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- EXPENSE -->
+  <section id="expense" class="panel">
+    <div class="section-title">Add bike expense</div>
+    <div class="card">
+      <form id="expenseForm">
+        <label>Date
+          <input type="date" id="expenseDate" required>
+        </label>
+        <label>Expense category
+          <select id="expenseCategory">
+            <option>Petrol</option>
+            <option>Servicing</option>
+            <option>Repair</option>
+            <option>Tyres</option>
+            <option>Insurance</option>
+            <option>EMI / Interest</option>
+            <option>Parking / Toll</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Paid from
+          <select id="expenseAccount">
+            <option>SBI GPay</option>
+            <option>Axis Bank</option>
+            <option>Cash</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Amount (₹)
+          <input type="number" id="expenseAmount" min="0.01" step="0.01" placeholder="Enter amount" required>
+        </label>
+        <label>Note
+          <input type="text" id="expenseNote" placeholder="Petrol litres, repair details etc.">
+        </label>
+        <button class="primary">Save expense</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ODOMETER -->
+  <section id="running" class="panel">
+    <div class="section-title">Daily bike running</div>
+    <div class="card">
+      <form id="runningForm">
+        <label>Date
+          <input type="date" id="runDate" required>
+        </label>
+        <label>Starting odometer (km)
+          <input type="number" id="startKm" min="0" step="0.1" required>
+        </label>
+        <label>Ending odometer (km)
+          <input type="number" id="endKm" min="0" step="0.1" required>
+        </label>
+        <label>Notes
+          <input type="text" id="runNote" placeholder="Optional">
+        </label>
+        <button class="primary">Save running details</button>
+      </form>
+    </div>
+    <div class="section-title">Running history</div>
+    <div id="runningHistory"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="history" class="panel">
+    <div class="section-title">Transaction history</div>
+    <input class="filter" type="month" id="historyMonth">
+    <div id="historyList"></div>
+    <button class="secondary" onclick="exportCSV()">⬇ Export CSV</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="panel">
+    <div class="section-title">Settings & data</div>
+    <div class="card">
+      <p><b>Bike Ledger</b></p>
+      <p class="note">Your entries are stored in this browser on this device.</p>
+      <button class="secondary" onclick="exportCSV()">Download transactions CSV</button>
+      <p></p>
+      <button class="secondary" onclick="backupData()">Download full backup</button>
+      <p></p>
+      <label>Restore backup
+        <input type="file" id="restoreFile" accept=".json,application/json">
+      </label>
+      <p class="note">Keep regular backups. Clearing browser data or changing phones can remove your records.</p>
+      <hr>
+      <button class="secondary" onclick="clearData()" style="color:#d33">Delete all ledger data</button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bottom-nav">
+  <div class="bottom-inner">
+    <button class="nav-btn active" data-panel="dashboard"><span>⌂</span>Home</button>
+    <button class="nav-btn" data-panel="income"><span>＋</span>Income</button>
+    <button class="nav-btn" data-panel="expense"><span>−</span>Expense</button>
+    <button class="nav-btn" data-panel="running"><span>🏍</span>Running</button>
+    <button class="nav-btn" data-panel="history"><span>☷</span>History</button>
+    <button class="nav-btn" data-panel="settings"><span>⚙</span>More</button>
+  </div>
+</nav>
+
+<script>
+const KEY = "bike_business_ledger_v1";
+let data = JSON.parse(localStorage.getItem(KEY) || '{"transactions":[],"running":[]}');
+
+const $ = id => document.getElementById(id);
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN",{maximumFractionDigits:2});
+const today = () => new Date().toLocaleDateString("en-CA");
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(data));
+  render();
+}
+
+function showPanel(name) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  $(name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b =>
+    b.classList.toggle("active",b.dataset.panel===name)
+  );
+  render();
+  window.scrollTo(0,0);
+}
+
+document.querySelectorAll(".nav-btn").forEach(b =>
+  b.addEventListener("click",()=>showPanel(b.dataset.panel))
+);
+
+function addTransaction(type, date, category, account, amount, note) {
+  data.transactions.push({
+    id: Date.now().toString()+Math.random().toString(16).slice(2),
+    type,date,category,account,
+    amount:Number(amount),note
+  });
+  save();
+}
+
+$("incomeForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  addTransaction("income",$("incomeDate").value,$("platform").value,
+    $("incomeAccount").value,$("incomeAmount").value,$("incomeNote").value);
+  e.target.reset();
+  $("incomeDate").value=today();
+  alert("Income saved successfully");
+});
+
+$("expenseForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  addTransaction("expense",$("expenseDate").value,$("expenseCategory").value,
+    $("expenseAccount").value,$("expenseAmount").value,$("expenseNote").value);
+  e.target.reset();
+  $("expenseDate").value=today();
+  alert("Expense saved successfully");
+});
+
+$("runningForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const start=Number($("startKm").value);
+  const end=Number($("endKm").value);
+  if(end<start) return alert("Ending odometer cannot be less than starting odometer.");
+  const date=$("runDate").value;
+  if(data.running.some(r=>r.date===date)) {
+    return alert("A running entry already exists for this date. Delete it from history before adding another.");
+  }
+  data.running.push({
+    id:Date.now().toString(),
+    date,start,end,km:end-start,note:$("runNote").value
+  });
+  save();
+  e.target.reset();
+  $("runDate").value=today();
+  alert("Running details saved");
+});
+
+function selectedMonth() {
+  return $("dashboardMonth").value || today().slice(0,7);
+}
+
+function render() {
+  const month=selectedMonth();
+  const tx=data.transactions.filter(t=>t.date.startsWith(month));
+  const income=tx.filter(t=>t.type==="income");
+  const expenses=tx.filter(t=>t.type==="expense");
+  const sum=arr=>arr.reduce((s,t)=>s+t.amount,0);
+  const byPlatform=name=>sum(income.filter(t=>t.category===name));
+
+  const totalIncome=sum(income);
+  const totalExpense=sum(expenses);
+
+  $("netProfit").textContent=money(totalIncome-totalExpense);
+  $("rapidoTotal").textContent=money(byPlatform("Rapido"));
+  $("porterTotal").textContent=money(byPlatform("Porter"));
+  $("cashTotal").textContent=money(byPlatform("Cash"));
+  $("expenseTotal").textContent=money(totalExpense);
+
+  const runs=data.running.filter(r=>r.date.startsWith(month));
+  $("kmTotal").textContent=runs.reduce((s,r)=>s+r.km,0).toLocaleString("en-IN")+" km";
+  $("fuelTotal").textContent=money(sum(expenses.filter(t=>t.category==="Petrol")));
+
+  renderHistory();
+  renderRunning();
+}
+
+function renderHistory() {
+  const month=$("historyMonth").value;
+  const tx=[...data.transactions]
+    .filter(t=>!month || t.date.startsWith(month))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+  $("historyList").innerHTML=tx.length?tx.map(t=>`
+    <div class="record">
+      <div class="record-top">
+        <div>
+          <div class="record-title">${esc(t.category)}</div>
+          <div class="record-meta">${esc(t.date)} • ${esc(t.account)}</div>
+          ${t.note?`<div class="record-meta">${esc(t.note)}</div>`:""}
+        </div>
+        <b class="${t.type==="income"?"green":"red"}">
+          ${t.type==="income"?"+":"−"}${money(t.amount)}
+        </b>
+      </div>
+      <div class="record-actions">
+        <button onclick="editTransaction('${t.id}')">Edit</button>
+        <button onclick="deleteTransaction('${t.id}')">Delete</button>
+      </div>
+    </div>`).join(""):'<div class="empty">No transactions found.</div>';
+}
+
+function renderRunning() {
+  const runs=[...data.running].sort((a,b)=>b.date.localeCompare(a.date));
+  $("runningHistory").innerHTML=runs.length?runs.map(r=>`
+    <div class="record">
+      <div class="record-top">
+        <div>
+          <b>${esc(r.date)}</b>
+          <div class="record-meta">Start: ${r.start} km • End: ${r.end} km</div>
+        </div>
+        <b class="blue">${r.km} km</b>
+      </div>
+      <div class="record-actions">
+        <button onclick="deleteRunning('${r.id}')">Delete</button>
+      </div>
+    </div>`).join(""):'<div class="empty">No running entries yet.</div>';
+}
+
+function esc(s) {
+  return String(s??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function editTransaction(id) {
+  const t=data.transactions.find(x=>x.id===id);
+  if(!t)return;
+  const amount=prompt("Enter corrected amount:",t.amount);
+  if(amount===null)return;
+  if(!Number.isFinite(Number(amount)) || Number(amount)<=0)
+    return alert("Enter a valid positive amount.");
+  t.amount=Number(amount);
+  const note=prompt("Update note:",t.note||"");
+  if(note!==null)t.note=note;
+  save();
+}
+
+function deleteTransaction(id) {
+  if(!confirm("Delete this transaction?"))return;
+  data.transactions=data.transactions.filter(t=>t.id!==id);
+  save();
+}
+
+function deleteRunning(id) {
+  if(!confirm("Delete this running record?"))return;
+  data.running=data.running.filter(r=>r.id!==id);
+  save();
+}
+
+function csvCell(v) {
+  return '"'+String(v??"").replace(/"/g,'""')+'"';
+}
+
+function exportCSV() {
+  const rows=[["Type","Date","Category","Account","Amount","Note"]];
+  data.transactions.forEach(t=>rows.push([
+    t.type,t.date,t.category,t.account,t.amount,t.note
+  ]));
+  const csv="\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\n");
+  downloadFile(csv,"bike-ledger-transactions.csv","text/csv;charset=utf-8");
+}
+
+function backupData() {
+  downloadFile(JSON.stringify(data,null,2),
+    "bike-ledger-backup.json","application/json");
+}
+
+function downloadFile(content,name,type) {
+  const blob=new Blob([content],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=name;a.click();
+  URL.revokeObjectURL(url);
+}
+
+$("restoreFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  try {
+    const backup=JSON.parse(await file.text());
+    if(!Array.isArray(backup.transactions)||!Array.isArray(backup.running))
+      throw new Error("Invalid backup");
+    if(!confirm("Restore this backup? Current ledger data will be replaced."))return;
+    data=backup;
+    save();
+    alert("Backup restored");
+  } catch(err) {
+    alert("Invalid backup file");
+  }
+  e.target.value="";
+});
+
+function clearData() {
+  if(!confirm("Permanently delete ALL income, expense and running records?"))return;
+  if(!confirm("Are you absolutely sure? Download a backup first if needed."))return;
+  data={transactions:[],running:[]};
+  save();
+}
+
+$("dashboardMonth").addEventListener("change",render);
+$("historyMonth").addEventListener("change",render);
+
+$("dashboardMonth").value=today().slice(0,7);
+$("todayDisplay").value=today();
+$("incomeDate").value=today();
+$("expenseDate").value=today();
+$("runDate").value=today();
+
+render();
+</script>
+</body>
+            </html>
+        
