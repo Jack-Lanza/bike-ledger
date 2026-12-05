@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>Bike Business Ledger</title>
+<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--dark:#101827;--muted:#8993a4;--green:#119b69;--red:#e34c5b;--blue:#4263eb;--border:#e8ebf1}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--dark)}
+header{background:#101827;color:white;padding:20px}header>div,main{max-width:900px;margin:auto}header h2{margin:0}header p{margin:6px 0 0;color:#b8c4d7;font-size:13px}
+main{padding:16px 14px 100px}.title{font-weight:700;margin:22px 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card,.record{background:white;border:1px solid var(--border);border-radius:14px;padding:15px}.card small{color:var(--muted);font-size:12px}.amount{font-size:22px;font-weight:750;margin-top:8px}
+.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.summary{background:#17243a;color:white;border-radius:16px;padding:20px;margin-top:14px}.summary small{color:#b8c4d7}.summary .amount{font-size:30px}
+.panel{display:none}.panel.active{display:block}form{display:grid;gap:12px}label{font-size:12px;color:#657084;font-weight:600}
+input,select{width:100%;margin-top:6px;padding:13px;border:1px solid #dfe3eb;border-radius:10px;font-size:15px;background:white;color:var(--dark)}
+button{cursor:pointer;font-size:14px}.primary{border:0;background:var(--blue);color:white;padding:14px;border-radius:10px;font-weight:700}.secondary{background:white;border:1px solid var(--border);padding:9px 12px;border-radius:8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.record{margin-bottom:9px}.record-top{display:flex;justify-content:space-between;gap:10px}.meta{font-size:12px;color:var(--muted);margin-top:6px}.actions{display:flex;gap:8px;margin-top:10px}.actions button{background:white;border:1px solid var(--border);border-radius:7px;padding:7px 12px}
+.empty{text-align:center;color:var(--muted);padding:25px}.note{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--border);padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:5}.bottom>div{max-width:650px;margin:auto;display:flex;justify-content:space-around}
+.nav{border:0;background:none;color:#7c8798;font-size:11px;padding:6px}.nav span{display:block;font-size:19px;margin-bottom:3px}.nav.active{color:var(--blue);font-weight:bold}
+.backdrop{display:none;position:fixed;inset:0;background:#09101dcc;z-index:20;align-items:center;justify-content:center;padding:18px}.backdrop.open{display:flex}.modal{background:white;border-radius:17px;padding:20px;width:100%;max-width:420px}.modal h3{margin:0 0 10px}.modal p{font-size:14px;line-height:1.5;color:#536074;white-space:pre-wrap}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.modal-actions button{padding:10px 15px;border-radius:9px;border:0}.cancel{background:#eef1f6}.ok{background:var(--blue);color:white}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,1fr)}main{padding-top:24px}}
+</style></head>
+<body>
+<header><div><h2>🏍️ Bike Ledger</h2><p>Rapido • Porter • Bike Expenses</p></div></header>
+<main>
+<section id="dashboard" class="panel active">
+<div class="row"><label>Report period<input type="month" id="dashMonth"></label><label>Today<input id="today" readonly></label></div>
+<div class="summary"><small>NET PROFIT</small><div class="amount" id="profit">₹0</div><small>Income minus recorded expenses</small></div>
+<div class="title">Income & expenses</div><div class="grid">
+<div class="card"><small>Rapido income</small><div class="amount green" id="rapido">₹0</div></div>
+<div class="card"><small>Porter income</small><div class="amount green" id="porter">₹0</div></div>
+<div class="card"><small>Cash income</small><div class="amount green" id="cash">₹0</div></div>
+<div class="card"><small>Total expenses</small><div class="amount red" id="expenses">₹0</div></div></div>
+<div class="title">Bike performance</div><div class="grid">
+<div class="card"><small>Total kilometres</small><div class="amount blue" id="km">0 km</div></div>
+<div class="card"><small>Petrol expense</small><div class="amount red" id="fuel">₹0</div></div>
+<div class="card"><small>Average mileage</small><div class="amount blue" id="mileage">—</div><small>km per litre</small></div>
+<div class="card"><small>Income per km</small><div class="amount green" id="perKm">—</div><small>Gross income ÷ kilometres</small></div>
+<div class="card"><small>Net profit per km</small><div class="amount green" id="netPerKm">—</div><small>Net profit ÷ kilometres</small></div>
+<div class="card"><small>Petrol quantity</small><div class="amount blue" id="litresTotal">0 L</div></div></div>
+<p class="note">Mileage is calculated from recorded kilometres divided by petrol litres entered. Old petrol records without litres are excluded from mileage.</p>
+<div class="title">Quick actions</div><div class="grid"><button class="primary" onclick="go('income')">＋ Add income</button><button class="primary" onclick="go('expense')">＋ Add expense</button></div>
+</section>
+<section id="income" class="panel"><div class="title">Add income</div><div class="card"><form id="incomeForm">
+<label>Date<input type="date" id="iDate" required></label><label>Platform<select id="platform"><option>Rapido</option><option>Porter</option><option>Cash</option><option>Other</option></select></label>
+<label>Payment received in<select id="iAccount"><option>SBI GPay</option><option>Axis Bank</option><option>Cash</option><option>Other</option></select></label>
+<label>Amount (₹)<input type="number" id="iAmount" min=".01" step=".01" required></label><label>Note<input id="iNote" placeholder="Optional details"></label><button class="primary">Save income</button></form></div></section>
+<section id="expense" class="panel"><div class="title">Add bike expense</div><div class="card"><form id="expenseForm">
+<label>Date<input type="date" id="eDate" required></label><label>Category<select id="category"><option>Petrol</option><option>Servicing</option><option>Repair</option><option>Tyres</option><option>Insurance</option><option>EMI / Interest</option><option>Parking / Toll</option><option>Other</option></select></label>
+<label id="litreLabel" class="hidden">Petrol quantity (litres)<input type="number" id="litres" min=".01" step=".01" placeholder="e.g. 2.5"></label>
+<label>Paid from<select id="eAccount"><option>SBI GPay</option><option>Axis Bank</option><option>Cash</option><option>Other</option></select></label>
+<label>Amount (₹)<input type="number" id="eAmount" min=".01" step=".01" required></label><label>Note<input id="eNote" placeholder="Optional details"></label><button class="primary">Save expense</button></form></div></section>
+<section id="running" class="panel"><div class="title">Daily bike running</div><div class="card"><form id="runForm">
+<label>Date<input type="date" id="rDate" required></label><label>Starting odometer (km)<input type="number" id="rStart" min="0" step=".1" required></label><label>Ending odometer (km)<input type="number" id="rEnd" min="0" step=".1" required></label><label>Notes<input id="rNote" placeholder="Optional"></label><button class="primary">Save running details</button></form></div><div class="title">Running history</div><div id="runHistory"></div></section>
+<section id="history" class="panel"><div class="title">Transaction history</div><input type="month" id="historyMonth"><div id="historyList"></div><button class="secondary" onclick="exportCSV()">⬇ Export CSV</button></section>
+<section id="settings" class="panel"><div class="title">Settings & data</div><div class="card"><p class="note">Data is saved in this browser on this device. Keep regular backups.</p><button class="secondary" onclick="exportCSV()">Download transactions CSV</button><p><button class="secondary" onclick="backup()">Download full backup</button></p><label>Restore backup<input type="file" id="restore" accept=".json,application/json"></label><p><button class="secondary" onclick="clearAll()">Delete all ledger data</button></p></div></section>
+</main>
+<nav class="bottom"><div>
+<button class="nav active" data-page="dashboard"><span>⌂</span>Home</button><button class="nav" data-page="income"><span>＋</span>Income</button><button class="nav" data-page="expense"><span>−</span>Expense</button><button class="nav" data-page="running"><span>🏍</span>Running</button><button class="nav" data-page="history"><span>☷</span>History</button><button class="nav" data-page="settings"><span>⚙</span>More</button>
+</div></nav>
+<div class="backdrop" id="popup"><div class="modal" role="dialog" aria-modal="true"><h3 id="popTitle">Bike Ledger</h3><p id="popMessage"></p><input id="popInput" class="hidden"><div class="modal-actions" id="popActions"></div></div></div>
+<script>
+const KEY="bike_business_ledger_v1";const $=id=>document.getElementById(id);
+let data;try{data=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"running":[]}');if(!Array.isArray(data.transactions)||!Array.isArray(data.running))throw 0}catch(e){data={transactions:[],running:[]}}
+const today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+function popup(message,{title="Bike Ledger",type="alert",value=""}={}){return new Promise(resolve=>{ $("popTitle").textContent=title;$("popMessage").textContent=message;$("popInput").classList.toggle("hidden",type!=="prompt");$("popInput").value=value;$("popActions").innerHTML="";
+const finish=v=>{$("popup").classList.remove("open");resolve(v)};
+if(type!=="alert"){let c=document.createElement("button");c.className="cancel";c.textContent="Cancel";c.onclick=()=>finish(type==="prompt"?null:false);$("popActions").append(c)}
+let ok=document.createElement("button");ok.className="ok";ok.textContent=type==="prompt"?"Save":type==="confirm"?"Confirm":"OK";ok.onclick=()=>finish(type==="prompt"?$("popInput").value:true);$("popActions").append(ok);$("popup").classList.add("open");if(type==="prompt")$("popInput").focus()})}
+const alertBox=m=>popup(m);const confirmBox=m=>popup(m,{type:"confirm"});const promptBox=(m,v)=>popup(m,{type:"prompt",value:String(v??"")});
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function go(id){document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===id));render();scrollTo(0,0)}
+document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>go(b.dataset.page));
+function addTx(type,date,category,account,amount,note,litres=null){data.transactions.push({id:Date.now()+Math.random(),type,date,category,account,amount:Number(amount),note,litres:litres===null?null:Number(litres)});save()}
+$("incomeForm").onsubmit=async e=>{e.preventDefault();addTx("income",$("iDate").value,$("platform").value,$("iAccount").value,$("iAmount").value,$("iNote").value);e.target.reset();$("iDate").value=today();await alertBox("Income saved successfully.")};
+$("category").onchange=()=>{$("litreLabel").classList.toggle("hidden",$("category").value!=="Petrol");$("litres").required=$("category").value==="Petrol"};
+$("expenseForm").onsubmit=async e=>{e.preventDefault();let p=$("category").value==="Petrol";if(p&&Number($("litres").value)<=0){await alertBox("Enter petrol quantity in litres to calculate mileage.");return}addTx("expense",$("eDate").value,$("category").value,$("eAccount").value,$("eAmount").value,$("eNote").value,p?$("litres").value:null);e.target.reset();$("eDate").value=today();$("litreLabel").classList.add("hidden");$("litres").required=false;await alertBox("Expense saved successfully.")};
+$("runForm").onsubmit=async e=>{e.preventDefault();let date=$("rDate").value,start=Number($("rStart").value),end=Number($("rEnd").value);if(end<start){await alertBox("Ending odometer cannot be less than starting odometer.");return}if(data.running.some(x=>x.date===date)){await alertBox("A running record already exists for this date. Edit the existing record instead.");return}data.running.push({id:String(Date.now()),date,start,end,km:end-start,note:$("rNote").value});save();e.target.reset();$("rDate").value=today();await alertBox("Running details saved.")};
+function render(){let m=$("dashMonth").value||today().slice(0,7),tx=data.transactions.filter(x=>x.date.startsWith(m)),inc=tx.filter(x=>x.type==="income"),exp=tx.filter(x=>x.type==="expense"),sum=a=>a.reduce((s,x)=>s+Number(x.amount||0),0),total=sum(inc),cost=sum(exp),profit=total-cost,runs=data.running.filter(x=>x.date.startsWith(m)),km=runs.reduce((s,x)=>s+Number(x.km||0),0),litres=exp.filter(x=>x.category==="Petrol").reduce((s,x)=>s+Number(x.litres||0),0);
+$("profit").textContent=money(profit);$("rapido").textContent=money(sum(inc.filter(x=>x.category==="Rapido")));$("porter").textContent=money(sum(inc.filter(x=>x.category==="Porter")));$("cash").textContent=money(sum(inc.filter(x=>x.category==="Cash")));$("expenses").textContent=money(cost);$("km").textContent=km.toLocaleString("en-IN")+" km";$("fuel").textContent=money(sum(exp.filter(x=>x.category==="Petrol")));$("litresTotal").textContent=litres.toFixed(2)+" L";$("mileage").textContent=litres>0?(km/litres).toFixed(2)+" km/L":"—";$("perKm").textContent=km>0?money(total/km)+"/km":"—";$("netPerKm").textContent=km>0?money(profit/km)+"/km":"—";renderRuns();renderHistory()}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderRuns(){let a=[...data.running].sort((x,y)=>y.date.localeCompare(x.date));$("runHistory").innerHTML=a.length?a.map(r=>`<div class="record"><div class="record-top"><div><b>${esc(r.date)}</b><div class="meta">Start ${r.start} km • End ${r.end} km</div>${r.note?`<div class="meta">${esc(r.note)}</div>`:""}</div><b class="blue">${r.km} km</b></div><div class="actions"><button onclick="editRun('${r.id}')">Edit</button><button onclick="deleteRun('${r.id}')">Delete</button></div></div>`).join(""):'<div class="empty">No running entries yet.</div>'}
+async function editRun(id){let r=data.running.find(x=>String(x.id)===String(id));if(!r)return;let date=await promptBox("Date (YYYY-MM-DD)",r.date);if(date===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){await alertBox("Enter date as YYYY-MM-DD.");return}let st=await promptBox("Starting odometer (km)",r.start);if(st===null)return;let en=await promptBox("Ending odometer (km)",r.end);if(en===null)return;let start=Number(st),end=Number(en);if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<start){await alertBox("Enter valid odometer readings. Ending must be greater than or equal to starting.");return}if(data.running.some(x=>String(x.id)!==String(id)&&x.date===date)){await alertBox("Another running record already exists for that date.");return}let note=await promptBox("Notes",r.note||"");if(note===null)return;Object.assign(r,{date,start,end,km:end-start,note});save();await alertBox("Running record updated.")}
+async function deleteRun(id){if(!await confirmBox("Delete this running record?"))return;data.running=data.running.filter(x=>String(x.id)!==String(id));save();await alertBox("Running record deleted.")}
+function renderHistory(){let m=$("historyMonth").value,a=[...data.transactions].filter(x=>!m||x.date.startsWith(m)).sort((x,y)=>y.date.localeCompare(x.date));$("historyList").innerHTML=a.length?a.map(t=>`<div class="record"><div class="record-top"><div><b>${esc(t.category)}</b><div class="meta">${esc(t.date)} • ${esc(t.account)}</div>${t.litres?`<div class="meta">${t.litres} litres</div>`:""}${t.note?`<div class="meta">${esc(t.note)}</div>`:""}</div><b class="${t.type==="income"?"green":"red"}">${t.type==="income"?"+":"−"}${money(t.amount)}</b></div><div class="actions"><button onclick="editTx('${t.id}')">Edit</button><button onclick="deleteTx('${t.id}')">Delete</button></div></div>`).join(""):'<div class="empty">No transactions found.</div>'}
+async function editTx(id){let t=data.transactions.find(x=>String(x.id)===String(id));if(!t)return;let amount=await promptBox("Correct amount (₹)",t.amount);if(amount===null)return;if(!Number.isFinite(Number(amount))||Number(amount)<=0){await alertBox("Enter a valid positive amount.");return}t.amount=Number(amount);let note=await promptBox("Note",t.note||"");if(note===null)return;t.note=note;if(t.category==="Petrol"){let l=await promptBox("Petrol quantity (litres)",t.litres||"");if(l===null)return;if(l.trim()!==""&&(!Number.isFinite(Number(l))||Number(l)<=0)){await alertBox("Enter valid litres.");return}t.litres=l.trim()===""?null:Number(l)}save();await alertBox("Transaction updated.")}
+async function deleteTx(id){if(!await confirmBox("Delete this transaction?"))return;data.transactions=data.transactions.filter(x=>String(x.id)!==String(id));save();await alertBox("Transaction deleted.")}
+function download(content,name,type){let u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"'}
+function exportCSV(){let rows=[["Type","Date","Category","Account","Amount","Litres","Note"]];data.transactions.forEach(t=>rows.push([t.type,t.date,t.category,t.account,t.amount,t.litres??"",t.note]));download("\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\n"),"bike-ledger-transactions.csv","text/csv;charset=utf-8")}
+function backup(){download(JSON.stringify(data,null,2),"bike-ledger-backup.json","application/json")}
+$("restore").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let b=JSON.parse(await f.text());if(!Array.isArray(b.transactions)||!Array.isArray(b.running))throw 0;if(!await confirmBox("Restore backup? Current data will be replaced."))return;data=b;save();await alertBox("Backup restored.")}catch(err){await alertBox("Invalid backup file.")}e.target.value=""}
+async function clearAll(){if(!await confirmBox("Delete ALL income, expense and running records?"))return;if(!await confirmBox("Are you sure? This cannot be undone."))return;data={transactions:[],running:[]};save();await alertBox("All ledger data deleted.")}
+$("dashMonth").value=today().slice(0,7);$("today").value=today();$("iDate").value=today();$("eDate").value=today();$("rDate").value=today();$("dashMonth").onchange=render;$("historyMonth").onchange=render;render();
+</script></body></html>
